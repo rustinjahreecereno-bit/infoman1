@@ -1,0 +1,1155 @@
+mysql> SELECT
+    ->     venue_code,
+    ->     venue_name,
+    ->     venue_city,
+    ->     venue_capacity,
+    ->     COUNT(*) AS rows_to_update
+    -> FROM event_booking_flat
+    -> GROUP BY
+    ->     venue_code,
+    ->     venue_name,
+    ->     venue_city,
+    ->     venue_capacity
+    -> ORDER BY venue_code;
++------------+------------------------------+-------------+----------------+----------------+
+| venue_code | venue_name                   | venue_city  | venue_capacity | rows_to_update |
++------------+------------------------------+-------------+----------------+----------------+
+| V-BAY      | Bayview Convention Hall      | Manila      |            150 |              2 |
+| V-METRO    | Metro Tech Auditorium        | Quezon City |            300 |              3 |
+| V-PARK     | Greenfield Innovation Center | Pasig       |             80 |              2 |
++------------+------------------------------+-------------+----------------+----------------+
+3 rows in set (0.077 sec)
+
+mysql> SELECT
+    ->     'V-CAMPUS' AS venue_code,
+    ->     'University Amphitheater' AS venue_name,
+    ->     'Quezon City' AS venue_city,
+    ->     500 AS venue_capacity,
+    ->     NULL AS booking_id,
+    ->     NULL AS session_code,
+    ->     NULL AS booking_date;
++------------+-------------------------+-------------+----------------+------------+--------------+--------------+
+| venue_code | venue_name              | venue_city  | venue_capacity | booking_id | session_code | booking_date |
++------------+-------------------------+-------------+----------------+------------+--------------+--------------+
+| V-CAMPUS   | University Amphitheater | Quezon City |            500 |       NULL |         NULL |         NULL |
++------------+-------------------------+-------------+----------------+------------+--------------+--------------+
+1 row in set (0.016 sec)
+
+mysql> SELECT *
+    -> FROM event_booking_flat
+    -> WHERE venue_code = 'V-CAMPUS';
+Empty set (0.029 sec)
+
+mysql> SELECT
+    ->     booking_id,
+    ->     session_code,
+    ->     event_title,
+    ->     venue_code,
+    ->     venue_name,
+    ->     venue_city,
+    ->     venue_capacity
+    -> FROM event_booking_flat
+    -> WHERE booking_id = 103
+    -> AND session_code = 'SESS-A1';
++------------+--------------+---------------------------+------------+-----------------------+-------------+----------------+
+| booking_id | session_code | event_title               | venue_code | venue_name            | venue_city  | venue_capacity |
++------------+--------------+---------------------------+------------+-----------------------+-------------+----------------+
+|        103 | SESS-A1      | AI & Cloud Infrastructure | V-METRO    | Metro Tech Auditorium | Quezon City |            300 |
++------------+--------------+---------------------------+------------+-----------------------+-------------+----------------+
+1 row in set (0.017 sec)
+
+mysql> SELECT
+    ->     booking_id,
+    ->     event_title,
+    ->     COUNT(*) AS rows_containing_event
+    -> FROM event_booking_flat
+    -> WHERE booking_id = 103
+    -> GROUP BY booking_id, event_title;
++------------+---------------------------+-----------------------+
+| booking_id | event_title               | rows_containing_event |
++------------+---------------------------+-----------------------+
+|        103 | AI & Cloud Infrastructure |                     1 |
++------------+---------------------------+-----------------------+
+1 row in set (0.014 sec)
+
+mysql> SHOW CREATE TABLE event_booking_flat;
++--------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| Table              | Create Table                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
++--------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| event_booking_flat | CREATE TABLE `event_booking_flat` (
+  `booking_id` int NOT NULL,
+  `session_code` varchar(20) NOT NULL,
+  `booking_date` date NOT NULL,
+  `organizer_id` int NOT NULL,
+  `organizer_name` varchar(100) NOT NULL,
+  `organizer_email` varchar(100) NOT NULL,
+  `event_title` varchar(150) NOT NULL,
+  `venue_code` varchar(20) NOT NULL,
+  `venue_name` varchar(100) NOT NULL,
+  `venue_city` varchar(50) NOT NULL,
+  `venue_capacity` int NOT NULL,
+  `ticket_category` varchar(50) NOT NULL,
+  `ticket_price` decimal(8,2) NOT NULL,
+  `tickets_booked` int NOT NULL,
+  `speaker_list` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`booking_id`,`session_code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci |
++--------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+1 row in set (0.030 sec)
+
+mysql> SELECT
+    ->     booking_id,
+    ->     session_code,
+    ->     speaker_list
+    -> FROM event_booking_flat
+    -> ORDER BY booking_id, session_code;
++------------+--------------+-------------------------+
+| booking_id | session_code | speaker_list            |
++------------+--------------+-------------------------+
+|        101 | SESS-A1      | Dr. Perez, Engr. Cruz   |
+|        101 | SESS-A2      | Engr. Cruz              |
+|        102 | SESS-B1      | Prof. Santos            |
+|        103 | SESS-A1      | Dr. Perez, Ms. Lim      |
+|        104 | SESS-C1      | Prof. Santos, Dr. Reyes |
+|        105 | SESS-D1      | Dr. Aquino              |
+|        106 | SESS-D2      | Dr. Aquino, Engr. Tan   |
++------------+--------------+-------------------------+
+7 rows in set (0.008 sec)
+
+mysql> SELECT
+    ->     session_code,
+    ->     COUNT(*) AS occurrences
+    -> FROM event_booking_flat
+    -> GROUP BY session_code
+    -> HAVING COUNT(*) > 1;
++--------------+-------------+
+| session_code | occurrences |
++--------------+-------------+
+| SESS-A1      |           2 |
++--------------+-------------+
+1 row in set (0.019 sec)
+
+mysql> SELECT
+    ->     booking_id,
+    ->     COUNT(DISTINCT booking_date) AS booking_date_values,
+    ->     COUNT(DISTINCT organizer_id) AS organizer_values,
+    ->     COUNT(DISTINCT event_title) AS event_title_values,
+    ->     COUNT(DISTINCT venue_code) AS venue_values
+    -> FROM event_booking_flat
+    -> GROUP BY booking_id
+    -> ORDER BY booking_id;
++------------+---------------------+------------------+--------------------+--------------+
+| booking_id | booking_date_values | organizer_values | event_title_values | venue_values |
++------------+---------------------+------------------+--------------------+--------------+
+|        101 |                   1 |                1 |                  1 |            1 |
+|        102 |                   1 |                1 |                  1 |            1 |
+|        103 |                   1 |                1 |                  1 |            1 |
+|        104 |                   1 |                1 |                  1 |            1 |
+|        105 |                   1 |                1 |                  1 |            1 |
+|        106 |                   1 |                1 |                  1 |            1 |
++------------+---------------------+------------------+--------------------+--------------+
+6 rows in set (0.023 sec)
+
+mysql> SELECT
+    ->     organizer_id,
+    ->     COUNT(DISTINCT organizer_name) AS name_values,
+    ->     COUNT(DISTINCT organizer_email) AS email_values
+    -> FROM event_booking_flat
+    -> GROUP BY organizer_id
+    -> ORDER BY organizer_id;
++--------------+-------------+--------------+
+| organizer_id | name_values | email_values |
++--------------+-------------+--------------+
+|            1 |           1 |            1 |
+|            2 |           1 |            1 |
+|            3 |           1 |            1 |
+|            4 |           1 |            1 |
++--------------+-------------+--------------+
+4 rows in set (0.009 sec)
+
+mysql> SELECT
+    ->     venue_code,
+    ->     COUNT(DISTINCT venue_name) AS name_values,
+    ->     COUNT(DISTINCT venue_city) AS city_values,
+    ->     COUNT(DISTINCT venue_capacity) AS capacity_values
+    -> FROM event_booking_flat
+    -> GROUP BY venue_code
+    -> ORDER BY venue_code;
++------------+-------------+-------------+-----------------+
+| venue_code | name_values | city_values | capacity_values |
++------------+-------------+-------------+-----------------+
+| V-BAY      |           1 |           1 |               1 |
+| V-METRO    |           1 |           1 |               1 |
+| V-PARK     |           1 |           1 |               1 |
++------------+-------------+-------------+-----------------+
+3 rows in set (0.006 sec)
+
+mysql> SELECT
+    ->     booking_id,
+    ->     session_code,
+    ->     COUNT(DISTINCT ticket_category) AS category_values,
+    ->     COUNT(DISTINCT ticket_price) AS price_values,
+    ->     COUNT(DISTINCT tickets_booked) AS ticket_count_values
+    -> FROM event_booking_flat
+    -> GROUP BY booking_id, session_code
+    -> ORDER BY booking_id, session_code;
++------------+--------------+-----------------+--------------+---------------------+
+| booking_id | session_code | category_values | price_values | ticket_count_values |
++------------+--------------+-----------------+--------------+---------------------+
+|        101 | SESS-A1      |               1 |            1 |                   1 |
+|        101 | SESS-A2      |               1 |            1 |                   1 |
+|        102 | SESS-B1      |               1 |            1 |                   1 |
+|        103 | SESS-A1      |               1 |            1 |                   1 |
+|        104 | SESS-C1      |               1 |            1 |                   1 |
+|        105 | SESS-D1      |               1 |            1 |                   1 |
+|        106 | SESS-D2      |               1 |            1 |                   1 |
++------------+--------------+-----------------+--------------+---------------------+
+7 rows in set (0.013 sec)
+
+mysql> 
+mysql> USE eventhub_midterm;
+Database changed
+mysql> 
+mysql> -- =============================================
+Query OK, 0 rows affected (0.001 sec)
+
+mysql> -- TASK 2: CREATE NORMALIZED 3NF TABLES
+Query OK, 0 rows affected (0.001 sec)
+
+mysql> -- =============================================
+Query OK, 0 rows affected (0.001 sec)
+
+mysql> 
+mysql> -- 1. ORGANIZERS
+Query OK, 0 rows affected (0.001 sec)
+
+mysql> CREATE TABLE organizers (
+    ->     organizer_id INT NOT NULL,
+    ->     organizer_name VARCHAR(100) NOT NULL,
+    ->     organizer_email VARCHAR(100) NOT NULL,
+    -> 
+    ->     CONSTRAINT pk_organizers
+    ->         PRIMARY KEY (organizer_id),
+    -> 
+    ->     CONSTRAINT uq_organizers_email
+    ->         UNIQUE (organizer_email)
+    -> ) ENGINE=InnoDB;
+Query OK, 0 rows affected (0.125 sec)
+
+mysql> 
+mysql> 
+mysql> -- 2. VENUES
+Query OK, 0 rows affected (0.002 sec)
+
+mysql> CREATE TABLE venues (
+    ->     venue_code VARCHAR(20) NOT NULL,
+    ->     venue_name VARCHAR(100) NOT NULL,
+    ->     venue_city VARCHAR(50) NOT NULL,
+    ->     venue_capacity INT NOT NULL,
+    -> 
+    ->     CONSTRAINT pk_venues
+    ->         PRIMARY KEY (venue_code),
+    -> 
+    ->     CONSTRAINT chk_venue_capacity
+    ->         CHECK (venue_capacity > 0)
+    -> ) ENGINE=InnoDB;
+Query OK, 0 rows affected (0.079 sec)
+
+mysql> 
+mysql> 
+mysql> -- 3. SPEAKERS
+Query OK, 0 rows affected (0.002 sec)
+
+mysql> CREATE TABLE speakers (
+    ->     speaker_id INT NOT NULL AUTO_INCREMENT,
+    ->     speaker_name VARCHAR(100) NOT NULL,
+    -> 
+    ->     CONSTRAINT pk_speakers
+    ->         PRIMARY KEY (speaker_id),
+    -> 
+    ->     CONSTRAINT uq_speaker_name
+    ->         UNIQUE (speaker_name)
+    -> ) ENGINE=InnoDB;
+Query OK, 0 rows affected (0.109 sec)
+
+mysql> 
+mysql> 
+mysql> -- 4. EVENTS
+Query OK, 0 rows affected (0.002 sec)
+
+mysql> CREATE TABLE events (
+    ->     booking_id INT NOT NULL,
+    ->     booking_date DATE NOT NULL,
+    ->     event_title VARCHAR(150) NOT NULL,
+    ->     organizer_id INT NOT NULL,
+    ->     venue_code VARCHAR(20) NOT NULL,
+    -> 
+    ->     CONSTRAINT pk_events
+    ->         PRIMARY KEY (booking_id),
+    -> 
+    ->     CONSTRAINT fk_events_organizer
+    ->         FOREIGN KEY (organizer_id)
+    ->         REFERENCES organizers(organizer_id),
+    -> 
+    ->     CONSTRAINT fk_events_venue
+    ->         FOREIGN KEY (venue_code)
+    ->         REFERENCES venues(venue_code)
+    -> ) ENGINE=InnoDB;
+Query OK, 0 rows affected (0.128 sec)
+
+mysql> 
+mysql> 
+mysql> -- 5. BOOKINGS
+Query OK, 0 rows affected (0.001 sec)
+
+mysql> CREATE TABLE bookings (
+    ->     booking_id INT NOT NULL,
+    ->     session_code VARCHAR(20) NOT NULL,
+    ->     ticket_category VARCHAR(50) NOT NULL,
+    ->     ticket_price DECIMAL(8,2) NOT NULL,
+    ->     tickets_booked INT NOT NULL,
+    ->     booked_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    -> 
+    ->     CONSTRAINT pk_bookings
+    ->         PRIMARY KEY (booking_id, session_code),
+    -> 
+    ->     CONSTRAINT fk_bookings_event
+    ->         FOREIGN KEY (booking_id)
+    ->         REFERENCES events(booking_id),
+    -> 
+    ->     CONSTRAINT chk_ticket_price
+    ->         CHECK (ticket_price >= 0.00)
+    -> ) ENGINE=InnoDB;
+Query OK, 0 rows affected (0.089 sec)
+
+mysql> 
+mysql> 
+mysql> -- 6. SESSION_SPEAKERS (JUNCTION TABLE)
+Query OK, 0 rows affected (0.002 sec)
+
+mysql> CREATE TABLE session_speakers (
+    ->     booking_id INT NOT NULL,
+    ->     session_code VARCHAR(20) NOT NULL,
+    ->     speaker_id INT NOT NULL,
+    -> 
+    ->     CONSTRAINT pk_session_speakers
+    ->         PRIMARY KEY (booking_id, session_code, speaker_id),
+    -> 
+    ->     CONSTRAINT fk_session_speakers_booking
+    ->         FOREIGN KEY (booking_id, session_code)
+    ->         REFERENCES bookings(booking_id, session_code),
+    -> 
+    ->     CONSTRAINT fk_session_speakers_speaker
+    ->         FOREIGN KEY (speaker_id)
+    ->         REFERENCES speakers(speaker_id)
+    -> ) ENGINE=InnoDB;
+Query OK, 0 rows affected (0.072 sec)
+
+mysql> 
+mysql> 
+mysql> -- =============================================
+Query OK, 0 rows affected (0.003 sec)
+
+mysql> -- VERIFY TABLE CREATION
+Query OK, 0 rows affected (0.001 sec)
+
+mysql> -- =============================================
+Query OK, 0 rows affected (0.002 sec)
+
+mysql> 
+mysql> SHOW TABLES;
++----------------------------+
+| Tables_in_eventhub_midterm |
++----------------------------+
+| bookings                   |
+| event_booking_flat         |
+| events                     |
+| organizers                 |
+| session_speakers           |
+| speakers                   |
+| venues                     |
++----------------------------+
+7 rows in set (0.140 sec)
+
+mysql> 
+mysql> DESCRIBE organizers;
++-----------------+--------------+------+-----+---------+-------+
+| Field           | Type         | Null | Key | Default | Extra |
++-----------------+--------------+------+-----+---------+-------+
+| organizer_id    | int          | NO   | PRI | NULL    |       |
+| organizer_name  | varchar(100) | NO   |     | NULL    |       |
+| organizer_email | varchar(100) | NO   | UNI | NULL    |       |
++-----------------+--------------+------+-----+---------+-------+
+3 rows in set (0.053 sec)
+
+mysql> DESCRIBE venues;
++----------------+--------------+------+-----+---------+-------+
+| Field          | Type         | Null | Key | Default | Extra |
++----------------+--------------+------+-----+---------+-------+
+| venue_code     | varchar(20)  | NO   | PRI | NULL    |       |
+| venue_name     | varchar(100) | NO   |     | NULL    |       |
+| venue_city     | varchar(50)  | NO   |     | NULL    |       |
+| venue_capacity | int          | NO   |     | NULL    |       |
++----------------+--------------+------+-----+---------+-------+
+4 rows in set (0.019 sec)
+
+mysql> DESCRIBE events;
++--------------+--------------+------+-----+---------+-------+
+| Field        | Type         | Null | Key | Default | Extra |
++--------------+--------------+------+-----+---------+-------+
+| booking_id   | int          | NO   | PRI | NULL    |       |
+| booking_date | date         | NO   |     | NULL    |       |
+| event_title  | varchar(150) | NO   |     | NULL    |       |
+| organizer_id | int          | NO   | MUL | NULL    |       |
+| venue_code   | varchar(20)  | NO   | MUL | NULL    |       |
++--------------+--------------+------+-----+---------+-------+
+5 rows in set (0.018 sec)
+
+mysql> DESCRIBE bookings;
++-----------------+--------------+------+-----+-------------------+-------------------+
+| Field           | Type         | Null | Key | Default           | Extra             |
++-----------------+--------------+------+-----+-------------------+-------------------+
+| booking_id      | int          | NO   | PRI | NULL              |                   |
+| session_code    | varchar(20)  | NO   | PRI | NULL              |                   |
+| ticket_category | varchar(50)  | NO   |     | NULL              |                   |
+| ticket_price    | decimal(8,2) | NO   |     | NULL              |                   |
+| tickets_booked  | int          | NO   |     | NULL              |                   |
+| booked_at       | timestamp    | NO   |     | CURRENT_TIMESTAMP | DEFAULT_GENERATED |
++-----------------+--------------+------+-----+-------------------+-------------------+
+6 rows in set (0.012 sec)
+
+mysql> DESCRIBE speakers;
++--------------+--------------+------+-----+---------+----------------+
+| Field        | Type         | Null | Key | Default | Extra          |
++--------------+--------------+------+-----+---------+----------------+
+| speaker_id   | int          | NO   | PRI | NULL    | auto_increment |
+| speaker_name | varchar(100) | NO   | UNI | NULL    |                |
++--------------+--------------+------+-----+---------+----------------+
+2 rows in set (0.012 sec)
+
+mysql> DESCRIBE session_speakers;
++--------------+-------------+------+-----+---------+-------+
+| Field        | Type        | Null | Key | Default | Extra |
++--------------+-------------+------+-----+---------+-------+
+| booking_id   | int         | NO   | PRI | NULL    |       |
+| session_code | varchar(20) | NO   | PRI | NULL    |       |
+| speaker_id   | int         | NO   | PRI | NULL    |       |
++--------------+-------------+------+-----+---------+-------+
+3 rows in set (0.014 sec)
+
+mysql> SHOW CREATE TABLE venues;
++--------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| Table  | Create Table                                                                                                                                                                                                                                                                                                                               |
++--------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| venues | CREATE TABLE `venues` (
+  `venue_code` varchar(20) NOT NULL,
+  `venue_name` varchar(100) NOT NULL,
+  `venue_city` varchar(50) NOT NULL,
+  `venue_capacity` int NOT NULL,
+  PRIMARY KEY (`venue_code`),
+  CONSTRAINT `chk_venue_capacity` CHECK ((`venue_capacity` > 0))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci |
++--------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+1 row in set (0.019 sec)
+
+mysql> SHOW CREATE TABLE bookings;
++----------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| Table    | Create Table                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
++----------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| bookings | CREATE TABLE `bookings` (
+  `booking_id` int NOT NULL,
+  `session_code` varchar(20) NOT NULL,
+  `ticket_category` varchar(50) NOT NULL,
+  `ticket_price` decimal(8,2) NOT NULL,
+  `tickets_booked` int NOT NULL,
+  `booked_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`booking_id`,`session_code`),
+  CONSTRAINT `fk_bookings_event` FOREIGN KEY (`booking_id`) REFERENCES `events` (`booking_id`),
+  CONSTRAINT `chk_ticket_price` CHECK ((`ticket_price` >= 0.00))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci |
++----------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+1 row in set (0.019 sec)
+
+mysql> SOURCE C:/Users/RUSTIN JAHREE CERENO/OneDrive/Documents/infoman1/midterm/task3_dml_operations.sql;
+Query OK, 0 rows affected (0.006 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 4 rows affected (0.035 sec)
+Records: 4  Duplicates: 0  Warnings: 0
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 3 rows affected (0.010 sec)
+Records: 3  Duplicates: 0  Warnings: 0
+
+Query OK, 0 rows affected (0.002 sec)
+
+Query OK, 6 rows affected (0.015 sec)
+Records: 6  Duplicates: 0  Warnings: 0
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 7 rows affected (0.008 sec)
+Records: 7  Duplicates: 0  Warnings: 0
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 7 rows affected (0.011 sec)
+Records: 7  Duplicates: 0  Warnings: 0
+
+Query OK, 0 rows affected (0.002 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 11 rows affected (0.023 sec)
+Records: 11  Duplicates: 0  Warnings: 0
+
+Query OK, 0 rows affected (0.002 sec)
+
+Query OK, 1 row affected (0.004 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
++--------------+-------------------------+-------------------------+
+| organizer_id | organizer_name          | organizer_email         |
++--------------+-------------------------+-------------------------+
+|            1 | Tech Forward PH         | info@techforward.ph     |
+|            2 | Green Earth Initiative  | contact@greenearth.org  |
+|            3 | Innovate Campus Lab     | lead@innovatecampus.edu |
+|            4 | Digital Health Alliance | care@digitalhealth.ph   |
++--------------+-------------------------+-------------------------+
+4 rows in set (0.001 sec)
+
++------------+------------------------------+-------------+----------------+
+| venue_code | venue_name                   | venue_city  | venue_capacity |
++------------+------------------------------+-------------+----------------+
+| V-BAY      | Bayview Convention Hall      | Manila      |            150 |
+| V-CAMPUS   | University Amphitheater      | Quezon City |            500 |
+| V-METRO    | Metro Tech Auditorium        | Quezon City |            300 |
+| V-PARK     | Greenfield Innovation Center | Pasig       |             80 |
++------------+------------------------------+-------------+----------------+
+4 rows in set (0.004 sec)
+
++------------+--------------+-----------------------------+--------------+------------+
+| booking_id | booking_date | event_title                 | organizer_id | venue_code |
++------------+--------------+-----------------------------+--------------+------------+
+|        101 | 2025-04-10   | Modern Web & DB Summit      |            1 | V-METRO    |
+|        102 | 2025-04-12   | Urban Ecology Seminar       |            2 | V-BAY      |
+|        103 | 2025-04-15   | AI & Cloud Infrastructure   |            3 | V-METRO    |
+|        104 | 2025-04-18   | Community Climate Action    |            2 | V-BAY      |
+|        105 | 2025-04-20   | Health Informatics 2025     |            4 | V-PARK     |
+|        106 | 2025-04-22   | Telemedicine Implementation |            4 | V-PARK     |
++------------+--------------+-----------------------------+--------------+------------+
+6 rows in set (0.004 sec)
+
++------------+--------------+-----------------+--------------+----------------+---------------------+
+| booking_id | session_code | ticket_category | ticket_price | tickets_booked | booked_at           |
++------------+--------------+-----------------+--------------+----------------+---------------------+
+|        101 | SESS-A1      | Standard        |       500.00 |              4 | 2026-12-06 02:08:23 |
+|        101 | SESS-A2      | VIP             |      1200.00 |              2 | 2026-12-06 02:08:23 |
+|        102 | SESS-B1      | Standard        |       350.00 |              5 | 2026-12-06 02:08:23 |
+|        103 | SESS-A1      | Student         |       250.00 |             10 | 2026-12-06 02:08:23 |
+|        104 | SESS-C1      | Standard        |       350.00 |              3 | 2026-12-06 02:08:23 |
+|        105 | SESS-D1      | VIP             |      1500.00 |              1 | 2026-12-06 02:08:23 |
+|        106 | SESS-D2      | Standard        |       600.00 |              6 | 2026-12-06 02:08:23 |
++------------+--------------+-----------------+--------------+----------------+---------------------+
+7 rows in set (0.004 sec)
+
++------------+--------------+
+| speaker_id | speaker_name |
++------------+--------------+
+|          1 | Dr. Perez    |
+|          2 | Engr. Cruz   |
+|          3 | Prof. Santos |
+|          4 | Ms. Lim      |
+|          5 | Dr. Reyes    |
+|          6 | Dr. Aquino   |
+|          7 | Engr. Tan    |
++------------+--------------+
+7 rows in set (0.004 sec)
+
+Query OK, 0 rows affected (0.002 sec)
+
++------------+--------------+--------------+
+| booking_id | session_code | speaker_name |
++------------+--------------+--------------+
+|        101 | SESS-A1      | Dr. Perez    |
+|        101 | SESS-A1      | Engr. Cruz   |
+|        101 | SESS-A2      | Engr. Cruz   |
+|        102 | SESS-B1      | Prof. Santos |
+|        103 | SESS-A1      | Dr. Perez    |
+|        103 | SESS-A1      | Ms. Lim      |
+|        104 | SESS-C1      | Dr. Reyes    |
+|        104 | SESS-C1      | Prof. Santos |
+|        105 | SESS-D1      | Dr. Aquino   |
+|        106 | SESS-D2      | Dr. Aquino   |
+|        106 | SESS-D2      | Engr. Tan    |
++------------+--------------+--------------+
+11 rows in set (0.003 sec)
+
+mysql> SELECT
+    ->     booking_id,
+    ->     session_code,
+    ->     ticket_category,
+    ->     ticket_price AS current_price,
+    ->     ROUND(ticket_price * 1.10, 2) AS proposed_price
+    -> FROM bookings
+    -> WHERE ticket_price > 400.00
+    -> ORDER BY booking_id, session_code;
++------------+--------------+-----------------+---------------+----------------+
+| booking_id | session_code | ticket_category | current_price | proposed_price |
++------------+--------------+-----------------+---------------+----------------+
+|        101 | SESS-A1      | Standard        |        500.00 |         550.00 |
+|        101 | SESS-A2      | VIP             |       1200.00 |        1320.00 |
+|        105 | SESS-D1      | VIP             |       1500.00 |        1650.00 |
+|        106 | SESS-D2      | Standard        |        600.00 |         660.00 |
++------------+--------------+-----------------+---------------+----------------+
+4 rows in set (0.024 sec)
+
+mysql> SELECT COUNT(*) AS affected_rows
+    -> FROM bookings
+    -> WHERE ticket_price > 400.00;
++---------------+
+| affected_rows |
++---------------+
+|             4 |
++---------------+
+1 row in set (0.009 sec)
+
+mysql> UPDATE bookings
+    -> SET ticket_price = ROUND(ticket_price * 1.10, 2)
+    -> WHERE ticket_price > 400.00;
+Query OK, 4 rows affected (0.039 sec)
+Rows matched: 4  Changed: 4  Warnings: 0
+
+mysql> SELECT
+    ->     booking_id,
+    ->     session_code,
+    ->     ticket_category,
+    ->     ticket_price
+    -> FROM bookings
+    -> WHERE ticket_price > 400.00
+    -> ORDER BY booking_id, session_code;
++------------+--------------+-----------------+--------------+
+| booking_id | session_code | ticket_category | ticket_price |
++------------+--------------+-----------------+--------------+
+|        101 | SESS-A1      | Standard        |       550.00 |
+|        101 | SESS-A2      | VIP             |      1320.00 |
+|        105 | SESS-D1      | VIP             |      1650.00 |
+|        106 | SESS-D2      | Standard        |       660.00 |
++------------+--------------+-----------------+--------------+
+4 rows in set (0.006 sec)
+
+mysql> INSERT INTO venues (
+    ->     venue_code,
+    ->     venue_name,
+    ->     venue_city,
+    ->     venue_capacity
+    -> )
+    -> VALUES (
+    ->     'V-TEMP',
+    ->     'Temporary Test Venue',
+    ->     'Manila',
+    ->     100
+    -> );
+Query OK, 1 row affected (0.026 sec)
+
+mysql> SELECT *
+    -> FROM venues
+    -> WHERE venue_code = 'V-TEMP';
++------------+----------------------+------------+----------------+
+| venue_code | venue_name           | venue_city | venue_capacity |
++------------+----------------------+------------+----------------+
+| V-TEMP     | Temporary Test Venue | Manila     |            100 |
++------------+----------------------+------------+----------------+
+1 row in set (0.005 sec)
+
+mysql> SELECT COUNT(*) AS target_count
+    -> FROM venues
+    -> WHERE venue_code = 'V-TEMP';
++--------------+
+| target_count |
++--------------+
+|            1 |
++--------------+
+1 row in set (0.006 sec)
+
+mysql> DELETE FROM venues
+    -> WHERE venue_code = 'V-TEMP';
+Query OK, 1 row affected (0.025 sec)
+
+mysql> SELECT *
+    -> FROM venues
+    -> WHERE venue_code = 'V-TEMP';
+Empty set (0.004 sec)
+
+mysql> INSERT INTO bookings (
+    ->     booking_id,
+    ->     session_code,
+    ->     ticket_category,
+    ->     ticket_price,
+    ->     tickets_booked
+    -> )
+    -> VALUES (
+    ->     101,
+    ->     'SESS-NEG',
+    ->     'Test',
+    ->     -100.00,
+    ->     1
+    -> );
+ERROR 3819 (HY000): Check constraint 'chk_ticket_price' is violated.
+mysql> SELECT *
+    -> FROM bookings
+    -> WHERE booking_id = 101
+    -> AND session_code = 'SESS-NEG';
+Empty set (0.006 sec)
+
+mysql> SOURCE C:/Users/RUSTIN JAHREE CERENO/OneDrive/Documents/infoman1/midterm/task4_analytics.sql;
+Query OK, 0 rows affected (0.005 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.002 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.002 sec)
+
+Query OK, 0 rows affected (0.002 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
++------------+--------------+--------------+-------------------------+-----------------+--------------+
+| booking_id | session_code | booking_date | event_title             | ticket_category | ticket_price |
++------------+--------------+--------------+-------------------------+-----------------+--------------+
+|        101 | SESS-A1      | 2025-04-10   | Modern Web & DB Summit  | Standard        |       550.00 |
+|        101 | SESS-A2      | 2025-04-10   | Modern Web & DB Summit  | VIP             |      1320.00 |
+|        105 | SESS-D1      | 2025-04-20   | Health Informatics 2025 | VIP             |      1650.00 |
++------------+--------------+--------------+-------------------------+-----------------+--------------+
+3 rows in set (0.026 sec)
+
+Query OK, 0 rows affected (0.003 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
++------------+--------------+-----------------------------+-------------------------+-------------------------------------------------+--------------+--------------+
+| booking_id | session_code | event_title                 | organizer_name          | contact_card                                    | booking_date | days_elapsed |
++------------+--------------+-----------------------------+-------------------------+-------------------------------------------------+--------------+--------------+
+|        101 | SESS-A1      | Modern Web & DB Summit      | Tech Forward PH         | Tech Forward PH <info@techforward.ph>           | 2025-04-10   |           21 |
+|        101 | SESS-A2      | Modern Web & DB Summit      | Tech Forward PH         | Tech Forward PH <info@techforward.ph>           | 2025-04-10   |           21 |
+|        102 | SESS-B1      | Urban Ecology Seminar       | Green Earth Initiative  | Green Earth Initiative <contact@greenearth.org> | 2025-04-12   |           19 |
+|        103 | SESS-A1      | AI & Cloud Infrastructure   | Innovate Campus Lab     | Innovate Campus Lab <lead@innovatecampus.edu>   | 2025-04-15   |           16 |
+|        104 | SESS-C1      | Community Climate Action    | Green Earth Initiative  | Green Earth Initiative <contact@greenearth.org> | 2025-04-18   |           13 |
+|        105 | SESS-D1      | Health Informatics 2025     | Digital Health Alliance | Digital Health Alliance <care@digitalhealth.ph> | 2025-04-20   |           11 |
+|        106 | SESS-D2      | Telemedicine Implementation | Digital Health Alliance | Digital Health Alliance <care@digitalhealth.ph> | 2025-04-22   |            9 |
++------------+--------------+-----------------------------+-------------------------+-------------------------------------------------+--------------+--------------+
+7 rows in set (0.013 sec)
+
+Query OK, 0 rows affected (0.002 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
++------------+-------------------------+-------------+----------------+
+| venue_code | venue_name              | venue_city  | venue_capacity |
++------------+-------------------------+-------------+----------------+
+| V-BAY      | Bayview Convention Hall | Manila      |            150 |
+| V-CAMPUS   | University Amphitheater | Quezon City |            500 |
+| V-METRO    | Metro Tech Auditorium   | Quezon City |            300 |
++------------+-------------------------+-------------+----------------+
+3 rows in set (0.006 sec)
+
+Query OK, 0 rows affected (0.002 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.002 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
++-----------------+----------------------+---------------+
+| ticket_category | total_tickets_booked | gross_revenue |
++-----------------+----------------------+---------------+
+| Standard        |                   18 |       8960.00 |
+| Student         |                   10 |       2500.00 |
++-----------------+----------------------+---------------+
+2 rows in set (0.012 sec)
+
+Query OK, 0 rows affected (0.002 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+mysql> SOURCE C:/Users/RUSTIN JAHREE CERENO/OneDrive/Documents/infoman1/midterm/task4_analytics.sql;
+Query OK, 0 rows affected (0.003 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.002 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
++------------+--------------+--------------+-------------------------+-----------------+--------------+
+| booking_id | session_code | booking_date | event_title             | ticket_category | ticket_price |
++------------+--------------+--------------+-------------------------+-----------------+--------------+
+|        101 | SESS-A1      | 2025-04-10   | Modern Web & DB Summit  | Standard        |       550.00 |
+|        101 | SESS-A2      | 2025-04-10   | Modern Web & DB Summit  | VIP             |      1320.00 |
+|        105 | SESS-D1      | 2025-04-20   | Health Informatics 2025 | VIP             |      1650.00 |
++------------+--------------+--------------+-------------------------+-----------------+--------------+
+3 rows in set (0.003 sec)
+
+Query OK, 0 rows affected (0.002 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.002 sec)
+
+Query OK, 0 rows affected (0.002 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
++------------+--------------+-----------------------------+-------------------------+-------------------------------------------------+--------------+--------------+
+| booking_id | session_code | event_title                 | organizer_name          | contact_card                                    | booking_date | days_elapsed |
++------------+--------------+-----------------------------+-------------------------+-------------------------------------------------+--------------+--------------+
+|        101 | SESS-A1      | Modern Web & DB Summit      | Tech Forward PH         | Tech Forward PH <info@techforward.ph>           | 2025-04-10   |           21 |
+|        101 | SESS-A2      | Modern Web & DB Summit      | Tech Forward PH         | Tech Forward PH <info@techforward.ph>           | 2025-04-10   |           21 |
+|        102 | SESS-B1      | Urban Ecology Seminar       | Green Earth Initiative  | Green Earth Initiative <contact@greenearth.org> | 2025-04-12   |           19 |
+|        103 | SESS-A1      | AI & Cloud Infrastructure   | Innovate Campus Lab     | Innovate Campus Lab <lead@innovatecampus.edu>   | 2025-04-15   |           16 |
+|        104 | SESS-C1      | Community Climate Action    | Green Earth Initiative  | Green Earth Initiative <contact@greenearth.org> | 2025-04-18   |           13 |
+|        105 | SESS-D1      | Health Informatics 2025     | Digital Health Alliance | Digital Health Alliance <care@digitalhealth.ph> | 2025-04-20   |           11 |
+|        106 | SESS-D2      | Telemedicine Implementation | Digital Health Alliance | Digital Health Alliance <care@digitalhealth.ph> | 2025-04-22   |            9 |
++------------+--------------+-----------------------------+-------------------------+-------------------------------------------------+--------------+--------------+
+7 rows in set (0.005 sec)
+
+Query OK, 0 rows affected (0.002 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
++------------+-------------------------+-------------+----------------+
+| venue_code | venue_name              | venue_city  | venue_capacity |
++------------+-------------------------+-------------+----------------+
+| V-BAY      | Bayview Convention Hall | Manila      |            150 |
+| V-CAMPUS   | University Amphitheater | Quezon City |            500 |
+| V-METRO    | Metro Tech Auditorium   | Quezon City |            300 |
++------------+-------------------------+-------------+----------------+
+3 rows in set (0.003 sec)
+
+Query OK, 0 rows affected (0.002 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
++-----------------+----------------------+---------------+
+| ticket_category | total_tickets_booked | gross_revenue |
++-----------------+----------------------+---------------+
+| Standard        |                   18 |       8960.00 |
+| Student         |                   10 |       2500.00 |
++-----------------+----------------------+---------------+
+2 rows in set (0.005 sec)
+
+Query OK, 0 rows affected (0.002 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+mysql> SOURCE C:/Users/RUSTIN JAHREE CERENO/OneDrive/Documents/infoman1/midterm/task5_joins.sql;
+Query OK, 0 rows affected (0.003 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.002 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.002 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
++-----------------------------+-------------------------+------------------------------+-----------------+----------------+-------------+
+| event_title                 | organizer_name          | venue_name                   | ticket_category | tickets_booked | total_price |
++-----------------------------+-------------------------+------------------------------+-----------------+----------------+-------------+
+| Modern Web & DB Summit      | Tech Forward PH         | Metro Tech Auditorium        | Standard        |              4 |     2200.00 |
+| Modern Web & DB Summit      | Tech Forward PH         | Metro Tech Auditorium        | VIP             |              2 |     2640.00 |
+| Urban Ecology Seminar       | Green Earth Initiative  | Bayview Convention Hall      | Standard        |              5 |     1750.00 |
+| AI & Cloud Infrastructure   | Innovate Campus Lab     | Metro Tech Auditorium        | Student         |             10 |     2500.00 |
+| Community Climate Action    | Green Earth Initiative  | Bayview Convention Hall      | Standard        |              3 |     1050.00 |
+| Health Informatics 2025     | Digital Health Alliance | Greenfield Innovation Center | VIP             |              1 |     1650.00 |
+| Telemedicine Implementation | Digital Health Alliance | Greenfield Innovation Center | Standard        |              6 |     3960.00 |
++-----------------------------+-------------------------+------------------------------+-----------------+----------------+-------------+
+7 rows in set (0.004 sec)
+
+Query OK, 0 rows affected (0.002 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
++------------+-------------------------+------------+-------------+
+| venue_code | venue_name              | booking_id | event_title |
++------------+-------------------------+------------+-------------+
+| V-CAMPUS   | University Amphitheater |       NULL | NULL        |
++------------+-------------------------+------------+-------------+
+1 row in set (0.029 sec)
+
+Query OK, 0 rows affected (0.002 sec)
+
+Query OK, 0 rows affected (0.002 sec)
+
+Query OK, 0 rows affected (0.002 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.002 sec)
+
++------------+------------------------------+------------+-------------------------+--------------+-----------------+--------------+
+| venue_code | venue_name                   | booking_id | event_title             | session_code | ticket_category | ticket_price |
++------------+------------------------------+------------+-------------------------+--------------+-----------------+--------------+
+| V-METRO    | Metro Tech Auditorium        |        101 | Modern Web & DB Summit  | SESS-A2      | VIP             |      1320.00 |
+| V-PARK     | Greenfield Innovation Center |        105 | Health Informatics 2025 | SESS-D1      | VIP             |      1650.00 |
++------------+------------------------------+------------+-------------------------+--------------+-----------------+--------------+
+2 rows in set (0.004 sec)
+
+Query OK, 0 rows affected (0.002 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.002 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
++------------+------------------------------+------------+-----------------------------+--------------+-----------------+--------------+
+| venue_code | venue_name                   | booking_id | event_title                 | session_code | ticket_category | ticket_price |
++------------+------------------------------+------------+-----------------------------+--------------+-----------------+--------------+
+| V-BAY      | Bayview Convention Hall      |        102 | Urban Ecology Seminar       | NULL         | NULL            |         NULL |
+| V-BAY      | Bayview Convention Hall      |        104 | Community Climate Action    | NULL         | NULL            |         NULL |
+| V-CAMPUS   | University Amphitheater      |       NULL | NULL                        | NULL         | NULL            |         NULL |
+| V-METRO    | Metro Tech Auditorium        |        101 | Modern Web & DB Summit      | SESS-A2      | VIP             |      1320.00 |
+| V-METRO    | Metro Tech Auditorium        |        103 | AI & Cloud Infrastructure   | NULL         | NULL            |         NULL |
+| V-PARK     | Greenfield Innovation Center |        105 | Health Informatics 2025     | SESS-D1      | VIP             |      1650.00 |
+| V-PARK     | Greenfield Innovation Center |        106 | Telemedicine Implementation | NULL         | NULL            |         NULL |
++------------+------------------------------+------------+-----------------------------+--------------+-----------------+--------------+
+7 rows in set (0.006 sec)
+
+Query OK, 0 rows affected (0.003 sec)
+
+Query OK, 0 rows affected (0.002 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+mysql> SOURCE C:/Users/RUSTIN JAHREE CERENO/OneDrive/Documents/infoman1/midterm/task6_synthesis.sql;
+Query OK, 0 rows affected (0.004 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 4 rows affected (0.323 sec)
+Records: 4  Duplicates: 0  Warnings: 0
+
+Query OK, 0 rows affected (0.002 sec)
+
++--------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| Table  | Create Table                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
++--------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| venues | CREATE TABLE `venues` (
+  `venue_code` varchar(20) NOT NULL,
+  `venue_name` varchar(100) NOT NULL,
+  `venue_city` varchar(50) NOT NULL,
+  `venue_capacity` int NOT NULL,
+  `venue_status` varchar(20) NOT NULL DEFAULT 'ACTIVE',
+  PRIMARY KEY (`venue_code`),
+  CONSTRAINT `chk_venue_capacity` CHECK ((`venue_capacity` > 0)),
+  CONSTRAINT `chk_venue_status` CHECK ((`venue_status` in (_cp850'ACTIVE',_cp850'RENOVATION',_cp850'INACTIVE')))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci |
++--------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+1 row in set (0.005 sec)
+
++------------+------------------------------+--------------+
+| venue_code | venue_name                   | venue_status |
++------------+------------------------------+--------------+
+| V-BAY      | Bayview Convention Hall      | ACTIVE       |
+| V-CAMPUS   | University Amphitheater      | ACTIVE       |
+| V-METRO    | Metro Tech Auditorium        | ACTIVE       |
+| V-PARK     | Greenfield Innovation Center | ACTIVE       |
++------------+------------------------------+--------------+
+4 rows in set (0.005 sec)
+
+Query OK, 0 rows affected (0.003 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
++------------+------------------------------+------------+----------------+--------------+
+| venue_code | venue_name                   | venue_city | venue_capacity | venue_status |
++------------+------------------------------+------------+----------------+--------------+
+| V-PARK     | Greenfield Innovation Center | Pasig      |             80 | ACTIVE       |
++------------+------------------------------+------------+----------------+--------------+
+1 row in set (0.002 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 1 row affected (0.013 sec)
+Rows matched: 1  Changed: 1  Warnings: 0
+
+Query OK, 0 rows affected (0.002 sec)
+
++------------+------------------------------+--------------+
+| venue_code | venue_name                   | venue_status |
++------------+------------------------------+--------------+
+| V-PARK     | Greenfield Innovation Center | RENOVATION   |
++------------+------------------------------+--------------+
+1 row in set (0.002 sec)
+
+Query OK, 0 rows affected (0.002 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+ERROR 3819 (HY000): Check constraint 'chk_venue_status' is violated.
+Query OK, 0 rows affected (0.002 sec)
+
++------------+-------------------------+--------------+
+| venue_code | venue_name              | venue_status |
++------------+-------------------------+--------------+
+| V-BAY      | Bayview Convention Hall | ACTIVE       |
++------------+-------------------------+--------------+
+1 row in set (0.002 sec)
+
+Query OK, 0 rows affected (0.003 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.002 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
++-------------------------+-------------+----------------+-----------------+----------------------+---------------+
+| venue_name              | venue_city  | total_bookings | total_attendees | average_ticket_price | total_revenue |
++-------------------------+-------------+----------------+-----------------+----------------------+---------------+
+| Metro Tech Auditorium   | Quezon City |              2 |              16 |               706.67 |       7340.00 |
+| Bayview Convention Hall | Manila      |              2 |               8 |               350.00 |       2800.00 |
++-------------------------+-------------+----------------+-----------------+----------------------+---------------+
+2 rows in set (0.018 sec)
+
+Query OK, 0 rows affected (0.002 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+Query OK, 0 rows affected (0.001 sec)
+
+mysql> notee;
