@@ -1,0 +1,23 @@
+ToolShare final release schema revision 1
+
+1. Create a NEW empty database named toolshare_week18 as an authorized
+   maintainer. Never target a working database.
+2. Execute schema.sql.
+3. Execute seed.sql.
+4. Execute views.sql.
+5. Execute access_control.sql from a private copy with local-only password
+   placeholders replaced.
+6. Configure the app; provision login accounts using a temporary INSERT,
+   UPDATE grant on app_user, then revoke those two privileges.
+7. Verify runtime/report grants, start the packaged app, and perform smoke and
+   acceptance checks.
+
+For the MySQL-backed automated tests, create a separate disposable database
+named toolshare_week18_test, install schema.sql and seed.sql, then provision
+test_access_control.sql from a private copy. Set DB_TEST_URL,
+DB_TEST_USERNAME, and DB_TEST_PASSWORD only in the test process. Never point
+the application or test suite at a personal or production database.
+
+No separate migration history exists before revision 1. Future schema changes
+must be numbered, reviewed, forward-only SQL migrations, applied by a
+maintainer before the application starts. Hibernate stays in validate mode.

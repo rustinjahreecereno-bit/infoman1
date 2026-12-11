@@ -102,4 +102,124 @@ The repair was:
 - Supply DB_TEST_PASSWORD only for the test process.
 After the repair, all automated tests passed.
 EXPLAIN Analysis
-The verification script explains an active-borrowing lookup:
+The verification script explains an active-borrowing lookup:# INFOMAN1 Week 16 Lecture
+
+## ToolShare Feature-Complete Verification
+
+Week 16 verifies that the ToolShare database and connected WEBDEV2 application work together through valid and invalid workflows.
+
+The application branch is:
+
+```text
+https://github.com/rustinjahreecereno-bit/webdev2/tree/week16
+The dedicated verification database is:
+toolshare_week16_test
+The normal application database is kept separate from the disposable verification database.
+Test Choice 1: Constraint Verification
+The first test choice verifies that MySQL remains the final integrity guardrail.
+
+The verification script tests:
+- Blank tool names rejected by a CHECK constraint.
+- Return dates earlier than borrow dates rejected.
+- Duplicate certification names rejected by a unique constraint.
+- Invalid member references rejected by a foreign key.
+These tests are executed against MySQL rather than only through Java or an in-memory database.
+
+The expected result is that each invalid statement fails and the surrounding transaction is rolled back.
+Test Choice 2: Report Verification
+The inventory report is based on:
+vw_tool_inventory
+The view joins tool and storage_location using location_code.
+
+The expected seeded inventory report contains eight tools.
+
+The report query also groups available tools by category.
+
+Expected available-tool totals:
+Category	Expected Available Tools
+Garden	3
+Hand Tools	1
+Metalwork	0
+Power Tools	2
+
+
+The report uses:
+COUNT(t.tool_id)
+instead of COUNT(*).
+
+This is important because the query uses a LEFT JOIN. A category with no available tools must remain visible with a count of zero rather than incorrectly contributing one row.
+
+The actual values are verified by running verification.sql and comparing the returned rows with the expected dataset.
+Test Choice 3: Transaction Verification
+The transaction tests verify that borrowing changes two related records atomically:
+1. The borrowing record is inserted.
+2. The tool availability is changed.
+The successful transaction must commit both changes.
+
+The failed transaction writes both changes and then rolls back. After rollback:
+- The tool is available again.
+- No active borrowing remains from the failed operation.
+- No partial change remains.
+The WEBDEV2 integration test invokes the real Spring-managed BorrowingService. It does not only test repository statements.
+Cross-Layer Diagnosis
+An early Maven test run failed with:
+Unable to determine Dialect without JDBC metadata
+The interface and service code were not the root cause. The failure occurred while Spring was building the persistence context.
+
+The diagnosis path was:
+Maven test command
+→ Spring test profile
+→ datasource configuration
+→ MySQL connection
+→ Hibernate JDBC metadata
+→ entity manager initialization
+The cause was missing isolated test-database configuration and a missing test password environment variable.
+
+The repair was to:
+- Create toolshare_week16_test.
+- Import the ToolShare schema and fictional seed data.
+- Add application-test.properties.
+- Supply DB_TEST_PASSWORD only during test execution.
+- Keep the normal runtime database separate.
+After the repair, all automated tests passed.
+EXPLAIN Interpretation
+The verification script explains an active-borrowing query that filters by:
+borrowing.tool_id
+borrowing.return_date
+and joins to:
+tool.tool_id
+The existing idx_borrowing_tool index is a candidate for the tool_id filter.
+
+The primary key on tool.tool_id supports the join to the tool table.
+
+A composite index on:
+(tool_id, return_date)
+could make active-borrowing searches more selective on a larger dataset. However, adding an index increases storage use and write cost. The current dataset is small, so the EXPLAIN output is used for diagnosis rather than a performance benchmark.
+
+The actual plan output is stored in the Week 16 evidence folder.
+Application and Database Relationship
+The application and database responsibilities are separate:
+- Browser forms provide user interaction.
+- Spring controllers bind requests and return HTTP responses.
+- Services enforce business rules and transaction boundaries.
+- JPA repositories execute database operations.
+- MySQL enforces keys, constraints, permissions, and durability.
+- Views provide controlled reporting results.
+A successful browser message alone is not sufficient evidence. The relevant database rows are inspected after application operations.
+Security and Access Control
+The application runs with the restricted toolshare_app database account.
+
+The reporting account has read-only access to the reporting view.
+
+The database rejects:
+- Unauthorized schema changes.
+- Unauthorized report writes.
+- Invalid foreign-key references.
+- Duplicate unique values.
+The INFOMAN1 Week 15 access-control evidence remains part of the cumulative project verification.
+Limitations
+- The verification database contains a small fictional dataset.
+- Browser acceptance evidence is manual.
+- The verification script must be run against the disposable database.
+- The test data is not intended for production performance benchmarking.
+- EXPLAIN results can vary with database statistics and dataset size.
