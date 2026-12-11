@@ -1,0 +1,15 @@
+Application rollback test
+
+Test class:
+BorrowingTransactionRollbackTest
+
+Result:
+Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+
+The test deliberately throws an exception after saving the borrowing
+record and changing tool availability. The transaction rolls back both
+changes. The tool remains available and no active borrowing remains from
+the failed transaction.
+
+Application source:
+https://github.com/rustinjahreecereno-bit/webdev2/blob/week14/src/test/java/com/jahree/webdev2/tasktracker/capstone/BorrowingTransactionRollbackTest.java
