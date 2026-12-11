@@ -1,0 +1,88 @@
+connected_user	authenticated_account	selected_database
+root@localhost	root@localhost	toolshare_week16_test
+Tables_in_toolshare_week16_test
+app_user
+borrowing
+certification
+member
+member_certification
+storage_location
+tool
+tool_requirement
+vw_borrowing_details
+vw_member_certifications
+vw_tool_certifications
+vw_tool_inventory
+tool_count
+8
+member_count
+6
+borrowing_count
+11
+tool_id	tool_name	is_available
+1	Cordless Drill	1
+2	Circular Saw	0
+3	Angle Grinder	1
+4	Garden Shovel	1
+5	Hedge Trimmer	1
+6	Hammer Set	1
+7	Welding Machine	0
+8	Lawn Mower	1
+tool_id	active_borrowings
+2	1
+7	1
+inventory_view_rows
+8
+tool_id	tool_name	category	purchase_date	location_code	location_description
+1	Cordless Drill	Power Tools	2023-05-10	A3	Shelf A3 - Power Tools
+2	Circular Saw	Power Tools	2023-08-22	A3	Shelf A3 - Power Tools
+3	Angle Grinder	Power Tools	2024-06-15	A3	Shelf A3 - Power Tools
+4	Garden Shovel	Garden	2023-12-01	B1	Pegboard B1 - Garden Tools
+5	Hedge Trimmer	Garden	2024-03-20	B1	Pegboard B1 - Garden Tools
+6	Hammer Set	Hand Tools	2024-09-10	C2	Cabinet C2 - General
+7	Welding Machine	Metalwork	2024-02-11	C2	Cabinet C2 - General
+8	Lawn Mower	Garden	2024-11-05	B1	Pegboard B1 - Garden Tools
+category	available_tool_count
+Garden	3
+Hand Tools	1
+Metalwork	0
+Power Tools	2
+ERROR 3819 (HY000) at line 116: Check constraint 'chk_tool_name' is violated.
+ERROR 3819 (HY000) at line 150: Check constraint 'chk_borrowing_dates' is violated.
+ERROR 1062 (23000) at line 178: Duplicate entry 'Power Tool Handling' for key 'certification.uq_certification_name'
+ERROR 1452 (23000) at line 206: Cannot add or update a child row: a foreign key constraint fails (`toolshare_week16_test`.`borrowing`, CONSTRAINT `fk_borrowing_member` FOREIGN KEY (`member_id`) REFERENCES `member` (`member_id`) ON UPDATE CASCADE)
+tool_id	tool_name	is_available
+4	Garden Shovel	1
+active_before_commit
+0
+tool_rows_changed
+1
+tool_id	is_available
+4	0
+borrow_id	member_id	tool_id	borrow_date	return_date
+19	6	4	2026-12-11	NULL
+tool_id	is_available
+4	0
+borrow_id	member_id	tool_id	return_date
+19	6	4	NULL
+tool_id	tool_name	is_available
+5	Hedge Trimmer	1
+active_before_rollback
+0
+tool_id	is_available
+5	0
+borrow_id	member_id	tool_id	return_date
+20	6	5	NULL
+tool_id	is_available
+5	1
+active_after_rollback
+0
+Table	Non_unique	Key_name	Seq_in_index	Column_name	Collation	Cardinality	Sub_part	Packed	Null	Index_type	Comment	Index_comment	Visible	Expression
+borrowing	0	PRIMARY	1	borrow_id	A	12	NULL	NULL		BTREE			YES	NULL
+borrowing	1	idx_borrowing_member	1	member_id	A	6	NULL	NULL		BTREE			YES	NULL
+borrowing	1	idx_borrowing_tool	1	tool_id	A	8	NULL	NULL		BTREE			YES	NULL
+Table	Non_unique	Key_name	Seq_in_index	Column_name	Collation	Cardinality	Sub_part	Packed	Null	Index_type	Comment	Index_comment	Visible	Expression
+tool	0	PRIMARY	1	tool_id	A	8	NULL	NULL		BTREE			YES	NULL
+tool	1	idx_tool_location	1	location_code	A	3	NULL	NULL		BTREE			YES	NULL
+EXPLAIN
+-> Sort: b.borrow_date DESC  (cost=0.52 rows=2)\n    -> Filter: (b.return_date is null)  (cost=0.52 rows=2)\n        -> Index lookup on b using idx_borrowing_tool (tool_id = 5)  (cost=0.52 rows=2)\n
