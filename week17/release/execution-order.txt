@@ -1,0 +1,19 @@
+ToolShare Week 17 release revision 1
+
+1. As an authorized database maintainer, create an empty database named
+   toolshare_week17 with utf8mb4. Do not point this step at a working database.
+2. Select that new database and execute schema.sql.
+3. Execute seed.sql.
+4. Execute views.sql.
+5. Execute access_control.sql after replacing the local-only password
+   placeholders, or provision equivalent scoped identities through the
+   institution's approved process.
+6. Confirm the application runtime has only the documented table-level
+   SELECT/INSERT/UPDATE/DELETE grants and no CREATE, ALTER, DROP, GRANT, or
+   administrative privileges.
+7. Configure the application environment, provision local READER/MANAGER
+   accounts, and start the application.
+
+No separate migration history exists before this release. For later schema
+changes, preserve this revision and add reviewed, forward-only numbered
+migrations; never rely on Hibernate schema auto-update.
